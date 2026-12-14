@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Próximos lanzamientos</title>
+<style>
+    :root {
+        --bg: #0a0a0b;
+        --bg-grain: #0d0d0f;
+        --surface: #141416;
+        --surface-2: #1b1b1e;
+        --border: rgba(255, 255, 255, 0.07);
+        --border-strong: rgba(255, 255, 255, 0.12);
+        --text: #ECECEE;
+        --muted: #8A8A92;
+        --faint: #5A5A62;
+        --crimson: #E11D2A;
+        --crimson-deep: #8E0E17;
+        --crimson-glow: rgba(225, 29, 42, 0.45);
+        --radius: 16px;
+        --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body { height: 100%; }
+
+    body {
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+        background:
+            radial-gradient(1200px 600px at 50% -10%, rgba(225, 29, 42, 0.10), transparent 60%),
+            radial-gradient(800px 500px at 90% 110%, rgba(142, 14, 23, 0.10), transparent 55%),
+            var(--bg);
+        color: var(--text);
+        min-height: 100vh;
+        display: flex;
+        align-items: flex-start;
+        justify-content: center;
+        padding: clamp(1rem, 4vw, 4rem) 1rem;
+        -webkit-font-smoothing: antialiased;
+        letter-spacing: 0.01em;
+    }
+
+    /* Lienzo de chispas: cubre toda la pantalla, no intercepta clics */
+    #spark-canvas {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 90;
+    }
+
+    .app {
+        width: 100%;
+        max-width: 640px;
+        position: relative;
+        z-index: 1;
+    }
+
+    /* ---------- Encabezado ---------- */
+    .head { margin-bottom: 1.75rem; }
+
+    .head__kicker {
+        font-size: 0.72rem;
+        text-transform: uppercase;
+        letter-spacing: 0.42em;
+        color: var(--crimson);
+        font-weight: 600;
+        margin-bottom: 0.65rem;
+        padding-left: 0.1em;
+    }
+
+    .head__title {
+        font-size: clamp(1.9rem, 6vw, 2.6rem);
+        font-weight: 700;
+        line-height: 1.05;
+        letter-spacing: -0.02em;
+        background: linear-gradient(180deg, #fff, #c7c7cc);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+    }
+
+    .head__sub {
+        color: var(--muted);
+        font-size: 0.95rem;
+        margin-top: 0.6rem;
+        max-width: 42ch;
+    }
+
+    /* ---------- Progreso ---------- */
+    .progress {
+        margin: 1.5rem 0 1.25rem;
+    }
+
+    .progress__row {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        margin-bottom: 0.55rem;
+    }
+
+    .progress__label {
+        font-size: 0.78rem;
+        text-transform: uppercase;
+        letter-spacing: 0.18em;
+        color: var(--faint);
+    }
+
+    .progress__count {
+        font-size: 0.85rem;
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+    }
+
+    .progress__count b { color: var(--text); font-weight: 600; }
+
+    .progress__track {
+        height: 6px;
+        border-radius: 999px;
+        background: var(--surface-2);
+        overflow: hidden;
+        border: 1px solid var(--border);
+    }
+
+    .progress__fill {
+        height: 100%;
+        width: 0%;
+        border-radius: 999px;
+        background: linear-gradient(90deg, var(--crimson-deep), var(--crimson));
+        box-shadow: 0 0 12px var(--crimson-glow);
+        transition: width 0.6s var(--ease);
+    }
+
+    /* ---------- Formulario ---------- */
+    .composer {
+        display: flex;
+        gap: 0.6rem;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 0.5rem 0.5rem 0.5rem 1.1rem;
+        margin-bottom: 1.5rem;
+        transition: border-color 0.25s, box-shadow 0.25s;
+    }
+
+    .composer:focus-within {
+        border-color: rgba(225, 29, 42, 0.5);
+        box-shadow: 0 0 0 3px rgba(225, 29, 42, 0.12);
+    }
+
+    .composer__input {
+        flex: 1;
+        background: transparent;
+        border: none;
+        outline: none;
+        color: var(--text);
+        font-size: 1rem;
+        font-family: inherit;
+    }
+
+    .composer__input::placeholder { color: var(--faint); }
+
+    .composer__add {
+        flex-shrink: 0;
+        border: none;
+        cursor: pointer;
+        background: linear-gradient(180deg, var(--crimson), var(--crimson-deep));
+        color: #fff;
+        font-weight: 600;
+        font-size: 0.9rem;
+        padding: 0 1.3rem;
+        border-radius: 11px;
+        transition: transform 0.15s var(--ease), box-shadow 0.25s, filter 0.2s;
+        box-shadow: 0 6px 18px -8px var(--crimson);
+    }
+
+    .composer__add:hover { filter: brightness(1.08); box-shadow: 0 8px 22px -8px var(--crimson); }
+    .composer__add:active { transform: scale(0.96); }
+
+    /* ---------- Filtros ---------- */
+    .filters {
+        display: flex;
+        gap: 0.4rem;
+        margin-bottom: 1rem;
+    }
+
+    .filter {
+        background: transparent;
+        border: 1px solid var(--border);
+        color: var(--muted);
+        font-family: inherit;
+        font-size: 0.8rem;
+        letter-spacing: 0.04em;
+        padding: 0.45rem 0.95rem;
+        border-radius: 999px;
+        cursor: pointer;
+        transition: all 0.2s var(--ease);
+    }
+
+    .filter:hover { color: var(--text); border-color: var(--border-strong); }
+
+    .filter[aria-pressed="true"] {
+        color: #fff;
+        border-color: rgba(225, 29, 42, 0.6);
+        background: rgba(225, 29, 42, 0.12);
+    }
+
+    /* ---------- Lista ---------- */
+    .list { list-style: none; display: flex; flex-direction: column; gap: 0.55rem; }
+
+    .task {
+        display: flex;
+        align-items: center;
+        gap: 0.9rem;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 13px;
+        padding: 0.9rem 1rem;
+        transition: border-color 0.25s, background 0.25s, transform 0.25s var(--ease), opacity 0.4s;
+        animation: taskIn 0.35s var(--ease) both;
+    }
+
+    @keyframes taskIn {
+        from { opacity: 0; transform: translateY(6px); }
+        to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .task:hover { border-color: var(--border-strong); }
+    .task.is-done { background: var(--bg-grain); }
+
+    /* Casilla metálica */
+    .check {
+        flex-shrink: 0;
+        width: 24px;
+        height: 24px;
+        border-radius: 7px;
+        border: 1.5px solid var(--border-strong);
+        background: linear-gradient(180deg, #202024, #17171a);
+        cursor: pointer;
+        display: grid;
+        place-items: center;
+        transition: border-color 0.2s, background 0.2s, box-shadow 0.25s;
+        padding: 0;
+    }
+
+    .check:hover { border-color: rgba(225, 29, 42, 0.6); }
+
+    .check svg { width: 13px; height: 13px; opacity: 0; transform: scale(0.4); transition: opacity 0.2s, transform 0.25s var(--ease); }
+    .check svg path { stroke: #fff; }
+
+    .task.is-done .check {
+        background: linear-gradient(180deg, var(--crimson), var(--crimson-deep));
+        border-color: var(--crimson);
+        box-shadow: 0 0 10px -1px var(--crimson-glow);
+    }
+    .task.is-done .check svg { opacity: 1; transform: scale(1); }
+
+    /* Celda de texto */
+    .task__cell { flex: 1; min-width: 0; }
+
+    .task__text {
+        position: relative;
+        display: inline-block;
+        max-width: 100%;
+        vertical-align: middle;
+    }
+
+    .task__label {
+        font-size: 1rem;
+        line-height: 1.4;
+        color: var(--text);
+        word-break: break-word;
+        transition: color 0.6s ease;
+        display: inline-block;
+    }
+
+    .task.is-done .task__label { color: var(--muted); }
+
+    /* SVG del rayón: superpuesto exactamente sobre el texto */
+    .strike {
+        position: absolute;
+        left: 0;
+        top: 0;
+        overflow: visible;
+        pointer-events: none;
+    }
+
+    .strike path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+    .strike .s-under { stroke: var(--crimson); stroke-width: 8; opacity: 0.35; filter: blur(3px); }
+    .strike .s-main  { stroke: #ef2b36; stroke-width: 3.2; filter: drop-shadow(0 0 3px var(--crimson-glow)); }
+    .strike .s-hi    { stroke: #ff9ea3; stroke-width: 1; opacity: 0.85; }
+
+    /* Botón eliminar */
+    .del {
+        flex-shrink: 0;
+        width: 30px;
+        height: 30px;
+        display: grid;
+        place-items: center;
+        background: transparent;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+        color: var(--faint);
+        opacity: 0;
+        transition: color 0.2s, background 0.2s, opacity 0.2s;
+    }
+
+    .task:hover .del, .task:focus-within .del { opacity: 1; }
+    .del:hover { color: var(--crimson); background: rgba(225, 29, 42, 0.1); }
+    .del:focus-visible { opacity: 1; outline: 2px solid var(--crimson); outline-offset: 2px; }
+    .del svg { width: 15px; height: 15px; }
+
+    .task.removing { opacity: 0; transform: translateX(14px); }
+
+    /* Estado vacío */
+    .empty {
+        text-align: center;
+        padding: 3rem 1rem;
+        color: var(--faint);
+        border: 1px dashed var(--border);
+        border-radius: 13px;
+    }
+    .empty__line { font-size: 0.92rem; }
+
+    :focus-visible { outline: 2px solid var(--crimson); outline-offset: 2px; }
+
+    @media (max-width: 480px) {
+        .composer__add { padding: 0 1rem; }
+        .task { padding: 0.8rem; gap: 0.7rem; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        * { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
+    }
+</style>
+</head>
+<body>
+
+<canvas id="spark-canvas" aria-hidden="true"></canvas>
+
+<main class="app">
+    <header class="head">
+        <p class="head__kicker">Hoja de ruta</p>
+        <h1 class="head__title">Próximos lanzamientos</h1>
+        <p class="head__sub">Registra lo que viene. Marca cada entrega cuando esté lista y deja la marca.</p>
+    </header>
+
+    <section class="progress" aria-label="Progreso">
+        <div class="progress__row">
+            <span class="progress__label">Progreso</span>
+            <span class="progress__count"><b id="pc-done">0</b> de <span id="pc-total">0</span> completadas</span>
+        </div>
+        <div class="progress__track"><div class="progress__fill" id="progress-fill"></div></div>
+    </section>
+
+    <form class="composer" id="composer" autocomplete="off">
+        <input class="composer__input" id="task-input" type="text" placeholder="Añadir un lanzamiento…" maxlength="160" aria-label="Nueva tarea">
+        <button class="composer__add" type="submit">Añadir</button>
+    </form>
+
+    <div class="filters" role="group" aria-label="Filtrar tareas">
+        <button class="filter" type="button" data-filter="all" aria-pressed="true">Todas</button>
+        <button class="filter" type="button" data-filter="pending" aria-pressed="false">Pendientes</button>
+        <button class="filter" type="button" data-filter="done" aria-pressed="false">Completadas</button>
+    </div>
+
+    <ul class="list" id="list"></ul>
+</main>
+
+<script>
+(function () {
+    "use strict";
+
+    const STORE_KEY = "proximos_lanzamientos_v1";
+    const DURATION = 1500; // ms (dentro del rango 1.2 - 1.8 s)
+    const reduceMotion = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    const SVGNS = "http://www.w3.org/2000/svg";
+    const $ = (s, c) => (c || document).querySelector(s);
+
+    // ---------- Estado ----------
+    let tasks = load();
+    let filter = "all";
+
+    function load() {
+        try {
+            const raw = localStorage.getItem(STORE_KEY);
+            const arr = raw ? JSON.parse(raw) : [];
+            return Array.isArray(arr) ? arr : [];
+        } catch (e) { return []; }
+    }
+    function save() {
+        try { localStorage.setItem(STORE_KEY, JSON.stringify(tasks)); } catch (e) {}
+    }
+    const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+    // ================= CHISPAS (Canvas) =================
+    const canvas = $("#spark-canvas");
+    const ctx = canvas.getContext("2d");
+    let parts = [];
+    let rafSpark = null;
+    let dpr = 1;
+
+    function sizeCanvas() {
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(innerWidth * dpr);
+        canvas.height = Math.floor(innerHeight * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    sizeCanvas();
+
+    const SPARK_COLORS = ["#FFF1C0", "#FFD24D", "#FFB020", "#FF6A1F", "#FF2D2D"];
+
+    function emit(x, y, intensity) {
+        // Partículas incandescentes que salen del punto de contacto
+        const n = 3 + Math.floor(Math.random() * 3);
+        for (let i = 0; i < n; i++) {
+            const up = -Math.PI / 2;                     // hacia arriba
+            const ang = up + (Math.random() - 0.5) * 2.0; // abanico
+            const sp = Math.random() * 3.4 + 1.2;
+            parts.push({
+                x: x + (Math.random() - 0.5) * 3,
+                y: y + (Math.random() - 0.5) * 3,
+                vx: Math.cos(ang) * sp + 1.1,            // sesgo en el sentido del trazo
+                vy: Math.sin(ang) * sp,
+                g: 0.07 + Math.random() * 0.07,
+                drag: 0.97,
+                life: 1,
+                decay: 0.02 + Math.random() * 0.035,
+                size: Math.random() * 1.7 + 0.5,
+                color: SPARK_COLORS[(Math.random() * SPARK_COLORS.length) | 0],
+                glow: false
+            });
+        }
+        // Destellos que caen (brasas)
+        if (Math.random() < 0.6) {
+            parts.push({
+                x: x, y: y,
+                vx: (Math.random() - 0.5) * 1.5,
+                vy: Math.random() * 1.2 + 0.4,
+                g: 0.14, drag: 0.99, life: 1, decay: 0.012 + Math.random() * 0.02,
+                size: Math.random() * 1.3 + 0.6,
+                color: SPARK_COLORS[(Math.random() * 3) | 0], glow: false
+            });
+        }
+        // Halo brillante en el punto de contacto
+        parts.push({
+            x: x, y: y, vx: 0, vy: 0, g: 0, drag: 1,
+            life: 1, decay: 0.22,
+            size: 10 + intensity * 6,
+            color: null, glow: true
+        });
+        ensureLoop();
+    }
+
+    function ensureLoop() { if (!rafSpark) rafSpark = requestAnimationFrame(renderSparks); }
+
+    function renderSparks() {
+        ctx.clearRect(0, 0, innerWidth, innerHeight);
+        ctx.globalCompositeOperation = "lighter";
+        for (let i = parts.length - 1; i >= 0; i--) {
+            const p = parts[i];
+            p.vx *= p.drag; p.vy = p.vy * p.drag + p.g;
+            p.x += p.vx; p.y += p.vy;
+            p.life -= p.decay;
+            if (p.life <= 0) { parts.splice(i, 1); continue; }
+
+            if (p.glow) {
+                const r = p.size * (1.4 - p.life * 0.4);
+                const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r);
+                g.addColorStop(0, "rgba(255,210,120," + (0.55 * p.life) + ")");
+                g.addColorStop(0.4, "rgba(255,120,30," + (0.3 * p.life) + ")");
+                g.addColorStop(1, "rgba(255,60,0,0)");
+                ctx.fillStyle = g;
+                ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 6.2832); ctx.fill();
+            } else {
+                ctx.globalAlpha = Math.max(0, Math.min(1, p.life));
+                ctx.fillStyle = p.color;
+                ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, 6.2832); ctx.fill();
+                ctx.globalAlpha = 1;
+            }
+        }
+        ctx.globalCompositeOperation = "source-over";
+        if (parts.length) { rafSpark = requestAnimationFrame(renderSparks); }
+        else { rafSpark = null; ctx.clearRect(0, 0, innerWidth, innerHeight); }
+    }
+
+    // ================= RAYÓN (SVG) =================
+    // Genera la geometría del trazo diagonal (ligeramente curvo e irregular)
+    function strikePath(w, h) {
+        const midY = h * 0.52;
+        const rise = h * 0.16;                 // sube ligeramente de izq. a der.
+        const y0 = midY + rise;
+        const y1 = midY - rise;
+        const cx1 = w * 0.33, cy1 = midY + rise * 0.35;
+        const cx2 = w * 0.66, cy2 = midY - rise * 0.55;
+        return `M 0 ${y0.toFixed(2)} C ${cx1.toFixed(2)} ${cy1.toFixed(2)}, ${cx2.toFixed(2)} ${cy2.toFixed(2)}, ${w.toFixed(2)} ${y1.toFixed(2)}`;
+    }
+
+    function buildStrikeSVG(textEl) {
+        const w = Math.max(textEl.offsetWidth, 1);
+        const h = Math.max(textEl.offsetHeight, 1);
+        const pad = 8; // margen para que el trazo y el blur no se corten
+        const svg = document.createElementNS(SVGNS, "svg");
+        svg.setAttribute("class", "strike");
+        svg.setAttribute("width", w + pad * 2);
+        svg.setAttribute("height", h + pad * 2);
+        svg.setAttribute("viewBox", `${-pad} ${-pad} ${w + pad * 2} ${h + pad * 2}`);
+        svg.style.left = -pad + "px";
+        svg.style.top = -pad + "px";
+
+        const d = strikePath(w, h);
+        ["s-under", "s-main", "s-hi"].forEach(cls => {
+            const path = document.createElementNS(SVGNS, "path");
+            path.setAttribute("class", cls);
+            path.setAttribute("d", d);
+            svg.appendChild(path);
+        });
+        return svg;
+    }
+
+    function setDrawn(svg, revealed) {
+        // revealed en [0,1]: 0 = oculto, 1 = trazo completo
+        svg.querySelectorAll("path").forEach(path => {
+            const len = path.getTotalLength();
+            path.style.strokeDasharray = len;
+            path.style.strokeDashoffset = len * (1 - revealed);
+        });
+    }
+
+    function easeInOut(t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
+
+    function animateStrike(svg, textEl) {
+        const main = svg.querySelector(".s-main");
+        const len = main.getTotalLength();
+        svg.querySelectorAll("path").forEach(p => {
+            p.style.strokeDasharray = len;
+            p.style.strokeDashoffset = len;
+        });
+
+        const start = performance.now();
+        function frame(now) {
+            const t = Math.min(1, (now - start) / DURATION);
+            const e = easeInOut(t);
+            const off = len * (1 - e);
+            svg.querySelectorAll("path").forEach(p => { p.style.strokeDashoffset = off; });
+
+            // Punto donde "corta" la cuchilla -> coordenadas de pantalla
+            const pt = main.getPointAtLength(len * e);
+            const rect = textEl.getBoundingClientRect();
+            emit(rect.left + pt.x, rect.top + pt.y, 1 - Math.abs(0.5 - t) * 2);
+
+            if (t < 1) requestAnimationFrame(frame);
+        }
+        requestAnimationFrame(frame);
+    }
+
+    // ================= RENDER =================
+    const listEl = $("#list");
+
+    function iconCheck() {
+        return '<svg viewBox="0 0 24 24" fill="none" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6"/></svg>';
+    }
+    function iconTrash() {
+        return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>';
+    }
+
+    function visibleTasks() {
+        if (filter === "pending") return tasks.filter(t => !t.done);
+        if (filter === "done") return tasks.filter(t => t.done);
+        return tasks;
+    }
+
+    function render() {
+        listEl.innerHTML = "";
+        const items = visibleTasks();
+
+        if (!items.length) {
+            const li = document.createElement("li");
+            li.className = "empty";
+            const msg = filter === "done" ? "Aún no has completado ninguna."
+                      : filter === "pending" ? "No hay pendientes. Todo listo."
+                      : "Sin entradas todavía. Añade la primera arriba.";
+            li.innerHTML = '<p class="empty__line">' + msg + '</p>';
+            listEl.appendChild(li);
+            updateProgress();
+            return;
+        }
+
+        items.forEach(task => {
+            const li = document.createElement("li");
+            li.className = "task" + (task.done ? " is-done" : "");
+            li.dataset.id = task.id;
+
+            // Casilla
+            const check = document.createElement("button");
+            check.className = "check";
+            check.type = "button";
+            check.setAttribute("role", "checkbox");
+            check.setAttribute("aria-checked", task.done ? "true" : "false");
+            check.setAttribute("aria-label", task.done ? "Marcar como pendiente" : "Marcar como completada");
+            check.innerHTML = iconCheck();
+
+            // Texto
+            const cell = document.createElement("div");
+            cell.className = "task__cell";
+            const textWrap = document.createElement("span");
+            textWrap.className = "task__text";
+            const label = document.createElement("span");
+            label.className = "task__label";
+            label.textContent = task.text;
+            textWrap.appendChild(label);
+            cell.appendChild(textWrap);
+
+            // Eliminar
+            const del = document.createElement("button");
+            del.className = "del";
+            del.type = "button";
+            del.setAttribute("aria-label", "Eliminar");
+            del.innerHTML = iconTrash();
+
+            li.appendChild(check);
+            li.appendChild(cell);
+            li.appendChild(del);
+            listEl.appendChild(li);
+
+            // Si ya está completada, dibuja la cicatriz SIN animar (no al cargar)
+            if (task.done) {
+                const svg = buildStrikeSVG(textWrap);
+                textWrap.appendChild(svg);
+                setDrawn(svg, 1);
+            }
+
+            // Eventos
+            check.addEventListener("click", () => toggle(task.id, textWrap, check, li));
+            del.addEventListener("click", () => remove(task.id, li));
+        });
+
+        updateProgress();
+    }
+
+    function toggle(id, textWrap, check, li) {
+        const task = tasks.find(t => t.id === id);
+        if (!task) return;
+        task.done = !task.done;
+        save();
+        updateProgress();
+
+        if (task.done) {
+            li.classList.add("is-done");
+            check.setAttribute("aria-checked", "true");
+            // Quita cicatriz previa si la hubiera
+            const old = textWrap.querySelector(".strike");
+            if (old) old.remove();
+            const svg = buildStrikeSVG(textWrap);
+            textWrap.appendChild(svg);
+
+            if (reduceMotion) {
+                setDrawn(svg, 1);
+            } else {
+                animateStrike(svg, textWrap);
+            }
+            // Reordena al terminar si hay filtro activo que lo oculte
+            if (filter === "pending") setTimeout(render, DURATION + 60);
+        } else {
+            li.classList.remove("is-done");
+            check.setAttribute("aria-checked", "false");
+            const svg = textWrap.querySelector(".strike");
+            if (svg) {
+                // Retrae el trazo y lo elimina (vuelve al estado original)
+                if (reduceMotion) { svg.remove(); }
+                else {
+                    const paths = svg.querySelectorAll("path");
+                    const len = svg.querySelector(".s-main").getTotalLength();
+                    const t0 = performance.now(), dur = 280;
+                    (function back(now) {
+                        const t = Math.min(1, (now - t0) / dur);
+                        paths.forEach(p => { p.style.strokeDashoffset = len * t; });
+                        if (t < 1) requestAnimationFrame(back); else svg.remove();
+                    })(t0);
+                }
+            }
+            if (filter === "done") setTimeout(render, 320);
+        }
+    }
+
+    function remove(id, li) {
+        li.classList.add("removing");
+        setTimeout(() => {
+            tasks = tasks.filter(t => t.id !== id);
+            save();
+            render();
+        }, 220);
+    }
+
+    function updateProgress() {
+        const total = tasks.length;
+        const done = tasks.filter(t => t.done).length;
+        $("#pc-done").textContent = done;
+        $("#pc-total").textContent = total;
+        $("#progress-fill").style.width = total ? (done / total * 100) + "%" : "0%";
+    }
+
+    // ---------- Alta ----------
+    $("#composer").addEventListener("submit", e => {
+        e.preventDefault();
+        const input = $("#task-input");
+        const text = input.value.trim();
+        if (!text) return;
+        tasks.unshift({ id: uid(), text: text, done: false });
+        save();
+        input.value = "";
+        render();
+    });
+
+    // ---------- Filtros ----------
+    document.querySelectorAll(".filter").forEach(btn => {
+        btn.addEventListener("click", () => {
+            filter = btn.dataset.filter;
+            document.querySelectorAll(".filter").forEach(b =>
+                b.setAttribute("aria-pressed", b === btn ? "true" : "false"));
+            render();
+        });
+    });
+
+    // ---------- Resize: recalcula cicatrices y el lienzo ----------
+    let rt;
+    window.addEventListener("resize", () => {
+        sizeCanvas();
+        clearTimeout(rt);
+        rt = setTimeout(render, 150);
+    });
+
+    render();
+})();
+</script>
+</body>
+</html>
